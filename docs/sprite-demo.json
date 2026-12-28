@@ -100,7 +100,93 @@
         "checked": "2026-12-28T23:27:45+02:00"
       }
     },
-    "label": "Real review | SecondShift before repair"
+    "label": "Real review | Before repair (Gemini)"
+  },
+  {
+    "id": "b7e09821bb624a",
+    "created": "2026-12-28T23:30:33+02:00",
+    "url": "https://girimohan.github.io/secondshift-hackmas/",
+    "mode": "live",
+    "pages": [
+      {
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "status": 200,
+        "checked": "2026-12-28T23:30:33+02:00"
+      }
+    ],
+    "findings": [
+      {
+        "id": "description",
+        "severity": "low",
+        "claim": "Search description metadata absent",
+        "evidence": "No non-empty description meta tag",
+        "action": "Write a concise page-specific description.",
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "checked": "2026-12-28T23:30:33+02:00"
+      }
+    ],
+    "errors": [],
+    "next_step": "Write a concise page-specific description.",
+    "scope": "Static HTML only. Not a security, accessibility, SEO ranking or conversion audit. No contact messages sent.",
+    "delta": {
+      "previous": "9fe43242bf0d46",
+      "new": [],
+      "still_observed": 1,
+      "no_longer_observed_on_checked_pages": []
+    },
+    "ai_advice": {
+      "source": "Gemini via Fly Sprite connector",
+      "model": "gemini-3.5-flash-lite",
+      "usage": {
+        "promptTokenCount": 102,
+        "candidatesTokenCount": 5,
+        "totalTokenCount": 107,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 102
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "decision": "Abstained",
+      "selected": null
+    },
+    "label": "Real review | Recheck before deployment"
+  },
+  {
+    "id": "0405e63ddf3d49",
+    "created": "2026-12-28T23:31:37+02:00",
+    "url": "https://girimohan.github.io/secondshift-hackmas/",
+    "mode": "live",
+    "pages": [
+      {
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "status": 200,
+        "checked": "2026-12-28T23:31:37+02:00"
+      }
+    ],
+    "findings": [],
+    "errors": [],
+    "next_step": "No issue detected by this limited static review. Do not invent one.",
+    "scope": "Static HTML only. Not a security, accessibility, SEO ranking or conversion audit. No contact messages sent.",
+    "delta": {
+      "previous": "b7e09821bb624a",
+      "new": [],
+      "still_observed": 0,
+      "no_longer_observed_on_checked_pages": [
+        [
+          "https://girimohan.github.io/secondshift-hackmas/",
+          "description"
+        ]
+      ]
+    },
+    "ai_advice": {
+      "source": "no model call",
+      "decision": "No observed issue; abstained",
+      "selected": null
+    },
+    "label": "Real review | After repair (verified)"
   },
   {
     "id": "b0f3c3fbd68040",

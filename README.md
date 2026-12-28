@@ -6,7 +6,7 @@ SecondShift is a personal, evidence-first agent for solo developers. Give it a p
 ## Hack-mas 2026 entry
 Built December 28, 2026. A real, private Fly Sprites 2 instance ran all eight tests. Gemini 3.5 Flash-Lite selected the observed broken booking route via the connected Fly gateway (306 input and 6 output tokens). The fictional example was then repaired and rechecked: 5 previous observations were no longer present on successfully rechecked pages. This is a controlled demonstration, not a real customer's site.
 
-**Demo:** Open `docs/index.html` in a browser to explore the two actual captured Sprite reports. No inference runs in the public replay; the AI result was generated on the Sprite. The agent's live private dashboard is available locally with the commands below.
+**[Explore the captured Sprite demo](https://girimohan.github.io/secondshift-hackmas/).** Or open `docs/index.html` in a browser to explore the two actual captured Sprite reports. No inference runs in the public replay; the AI result was generated on the Sprite. The agent's live private dashboard is available locally with the commands below.
 
 ## Workflow
 1. Inspect: bounded static HTTP(S) fetches; public IPs only; no cross-host redirects, browser scripts, credentials or form submissions.

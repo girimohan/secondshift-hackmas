@@ -1,5 +1,108 @@
 [
   {
+    "id": "6d35630eabe54e",
+    "created": "2026-12-28T23:27:44+02:00",
+    "url": "https://www.barmo.fi/",
+    "mode": "live",
+    "pages": [
+      {
+        "url": "https://www.barmo.fi/",
+        "status": 200,
+        "checked": "2026-12-28T23:27:44+02:00"
+      },
+      {
+        "url": "https://www.barmo.fi/services",
+        "status": 200,
+        "checked": "2026-12-28T23:27:44+02:00"
+      },
+      {
+        "url": "https://www.barmo.fi/tiski",
+        "status": 200,
+        "checked": "2026-12-28T23:27:44+02:00"
+      },
+      {
+        "url": "https://www.barmo.fi/services/websites-and-web-apps",
+        "status": 200,
+        "checked": "2026-12-28T23:27:44+02:00"
+      },
+      {
+        "url": "https://www.barmo.fi/services/workflow-automation",
+        "status": 200,
+        "checked": "2026-12-28T23:27:44+02:00"
+      }
+    ],
+    "findings": [],
+    "errors": [],
+    "next_step": "No issue detected by this limited static review. Do not invent one.",
+    "scope": "Static HTML only. Not a security, accessibility, SEO ranking or conversion audit. No contact messages sent.",
+    "delta": {
+      "previous": "9f5ddff8a2104e",
+      "new": [],
+      "still_observed": 0,
+      "no_longer_observed_on_checked_pages": []
+    },
+    "ai_advice": {
+      "source": "no model call",
+      "decision": "No observed issue; abstained",
+      "selected": null
+    },
+    "label": "Real business | Barmo (no issue observed)"
+  },
+  {
+    "id": "9fe43242bf0d46",
+    "created": "2026-12-28T23:27:45+02:00",
+    "url": "https://girimohan.github.io/secondshift-hackmas/",
+    "mode": "live",
+    "pages": [
+      {
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "status": 200,
+        "checked": "2026-12-28T23:27:45+02:00"
+      }
+    ],
+    "findings": [
+      {
+        "id": "description",
+        "severity": "low",
+        "claim": "Search description metadata absent",
+        "evidence": "No non-empty description meta tag",
+        "action": "Write a concise page-specific description.",
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "checked": "2026-12-28T23:27:45+02:00"
+      }
+    ],
+    "errors": [],
+    "next_step": "Write a concise page-specific description.",
+    "scope": "Static HTML only. Not a security, accessibility, SEO ranking or conversion audit. No contact messages sent.",
+    "ai_advice": {
+      "source": "Gemini via Fly Sprite connector",
+      "model": "gemini-3.5-flash-lite",
+      "usage": {
+        "promptTokenCount": 102,
+        "candidatesTokenCount": 10,
+        "totalTokenCount": 112,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 102
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "decision": "Prioritize observed evidence",
+      "selected": {
+        "id": "description",
+        "severity": "low",
+        "claim": "Search description metadata absent",
+        "evidence": "No non-empty description meta tag",
+        "action": "Write a concise page-specific description.",
+        "url": "https://girimohan.github.io/secondshift-hackmas/",
+        "checked": "2026-12-28T23:27:45+02:00"
+      }
+    },
+    "label": "Real review | SecondShift before repair"
+  },
+  {
     "id": "b0f3c3fbd68040",
     "created": "2026-12-28T22:44:50+02:00",
     "url": "https://demo.example/",
@@ -96,7 +199,8 @@
         "url": "https://demo.example/booking",
         "checked": "2026-12-28T22:44:50+02:00"
       }
-    }
+    },
+    "label": "Controlled example | Before"
   },
   {
     "id": "efe0a752587043",
@@ -150,6 +254,7 @@
           "http"
         ]
       ]
-    }
+    },
+    "label": "Controlled example | After"
   }
 ]

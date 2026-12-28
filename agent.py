@@ -72,7 +72,10 @@ def get(url, origin=None):
             if status in (301,302,303,307,308):
                 target=urljoin(url,r.getheader("Location") or "")
                 if u.scheme=="https" and parse(target).scheme!="https":raise ValueError("HTTPS downgrade refused")
-                if parse(target).hostname!=u.hostname:raise ValueError("Cross-host redirect: retry canonical address directly")
+                target_host=parse(target).hostname
+                # Allow only the conventional bare/www alias on the initial request.
+                if target_host!=u.hostname and (origin or target_host.removeprefix("www.")!=u.hostname.removeprefix("www.")):
+                    raise ValueError("Cross-host redirect: retry canonical address directly")
                 url=target;continue
             mime=r.getheader("Content-Type","")
             data=r.read(LIMIT+1)
@@ -89,8 +92,9 @@ def inspect(record):
     p=Page();p.feed(record["body"]); findings=[]
     def f(key,severity,claim,evidence,action):
         findings.append(dict(id=key,severity=severity,claim=claim,evidence=evidence,action=action,url=record["url"],checked=record["checked"]))
-    if record["status"]>=400:
-        f("http","high","A selected page returned an error",f"HTTP {record['status']}","Verify the page route and repair or redirect the link.")
+    if record["status"]!=200:
+        if record["status"] in (404,410):
+            f("http","high","A selected page returned an error",f"HTTP {record['status']}","Verify the page route and repair or redirect the link.")
         return p,findings
     if not p.title.strip():f("title","medium","HTML page title is absent","No non-empty title element","Add a unique descriptive page title.")
     if not p.meta.get("viewport"):f("viewport","high","Mobile viewport declaration not found","No non-empty viewport meta tag in HTML","Add the responsive viewport declaration and test a mobile viewport.")
@@ -104,7 +108,7 @@ def discover(page,base):
     for href, label in page.links:
         try:
             u=parse(urljoin(base,href))
-            if u.hostname==parse(base).hostname and re.search(r"contact|booking|reserve|menu|services|about|yhteys|varaa|ajanvaraus",u.path+" "+label,re.I):
+            if u.hostname==parse(base).hostname and re.search(r"contact|booking|reserve|menu|services|about|yhteys|varaa|ajanvaraus|yhteystiedot|palvelut|ruokalista|tilaa|table",u.path+" "+label,re.I):
                 link=urlunsplit((u.scheme,u.netloc,u.path,"",""))
                 if link!=base and link not in out:out.append(link)
         except (ValueError,TypeError):pass
@@ -113,11 +117,15 @@ def discover(page,base):
 def report(url,fetch=get,mode="live"):
     findings=[]; pages=[]; errors=[]
     first=fetch(url); origin=parse(first["url"]).hostname
+    if first["status"]!=200 and first["status"] not in (404,410):
+        raise ValueError(f"Homepage HTTP {first['status']}; not verified. No opportunity inferred.")
     p, fs=inspect(first);findings.extend(fs)
     pages.append({k:v for k,v in first.items() if k!="body"})
-    for link in discover(p,first["url"]):
+    for link in (discover(p,first["url"]) if first["status"]==200 else []):
         try:
             r=fetch(link,origin); _,fs=inspect(r);findings.extend(fs)
+            if r["status"] not in (200,404,410):
+                errors.append({"url":link,"reason":f"HTTP {r['status']}; not verified"})
             pages.append({k:v for k,v in r.items() if k!="body"})
         except (OSError,ValueError,http.client.HTTPException) as exc:errors.append({"url":link,"reason":str(exc)[:180]})
     priority={"high":0,"medium":1,"low":2}
@@ -237,11 +245,23 @@ def advise(report_id,provider='gemini'):
     with db() as c:c.execute("UPDATE reports SET data=? WHERE id=?",(json.dumps(r),r["id"]))
     return r["ai_advice"]
 
+def review(url, use_ai=True):
+    """One bounded real-world audit, then select an observed improvement."""
+    r=report(url)
+    if use_ai and r["findings"]:
+        try:r["ai_advice"]=advise(r["id"])
+        except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError,http.client.HTTPException):
+            r["ai_advice"]={"source":"deterministic fallback","decision":"AI unavailable; review the ranked evidence manually","selected":None}
+    elif not r["findings"]:
+        r["ai_advice"]={"source":"no model call","decision":"No observed issue; abstained","selected":None}
+    with db() as c:c.execute("UPDATE reports SET data=? WHERE id=?",(json.dumps(r),r["id"]))
+    return r
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest="cmd",required=True)
     sub.add_parser("demo");sub.add_parser("demo-fixed");sub.add_parser("history")
-    sub.add_parser("audit").add_argument("url");sub.add_parser("github").add_argument("repo");ad=sub.add_parser("advise");ad.add_argument("report_id");ad.add_argument("--provider",choices=["gemini","openrouter"],default="gemini")
+    sub.add_parser("audit").add_argument("url");sub.add_parser("review").add_argument("url");sub.add_parser("github").add_argument("repo");ad=sub.add_parser("advise");ad.add_argument("report_id");ad.add_argument("--provider",choices=["gemini","openrouter"],default="gemini")
     args=parser.parse_args()
-    result={"demo":lambda:report("https://demo.example/",fixture,"fictional demo"),"demo-fixed":lambda:report("https://demo.example/",repaired_fixture,"fictional demo"),"history":history,"audit":lambda:report(args.url),"github":lambda:github(args.repo),"advise":lambda:advise(args.report_id,args.provider)}[args.cmd]()
+    result={"demo":lambda:report("https://demo.example/",fixture,"fictional demo"),"demo-fixed":lambda:report("https://demo.example/",repaired_fixture,"fictional demo"),"history":history,"audit":lambda:report(args.url),"review":lambda:review(args.url),"github":lambda:github(args.repo),"advise":lambda:advise(args.report_id,args.provider)}[args.cmd]()
     print(json.dumps(result,indent=2,ensure_ascii=False))
 if __name__=="__main__":main()

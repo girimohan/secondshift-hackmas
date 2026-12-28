@@ -41,6 +41,18 @@ class TestAgent(unittest.TestCase):
         self.assertEqual(len(after["delta"]["no_longer_observed_on_checked_pages"]),len(before["findings"]))
         self.assertEqual(after["delta"]["still_observed"],0)
         self.assertEqual(after["delta"]["previous"],before["id"])
+    def test_block_page_is_not_a_lead(self):
+        r={"url":"https://demo.example/","status":429,"body":"<html>Try later</html>","checked":agent.now()}
+        self.assertEqual(agent.inspect(r)[1],[])
+        with self.assertRaises(ValueError):agent.report(r["url"],lambda *args:r)
+    def test_unverified_child_not_resolved(self):
+        before=agent.report("https://demo.example/",agent.fixture,"fictional demo")
+        def blocked(url,origin=None):
+            if url.endswith("/booking"):return {"url":url,"status":403,"body":"","checked":agent.now()}
+            return agent.fixture(url,origin)
+        after=agent.report("https://demo.example/",blocked,"fictional demo")
+        self.assertEqual(len(after["errors"]),1)
+        self.assertFalse(any(x[1]=="http" for x in after["delta"]["no_longer_observed_on_checked_pages"]))
     def test_bad_repo(self):
         with self.assertRaises(ValueError):agent.github("a/../../private")
 if __name__=="__main__":unittest.main()

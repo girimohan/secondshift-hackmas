@@ -53,6 +53,38 @@ class TestAgent(unittest.TestCase):
         after=agent.report("https://demo.example/",blocked,"fictional demo")
         self.assertEqual(len(after["errors"]),1)
         self.assertFalse(any(x[1]=="http" for x in after["delta"]["no_longer_observed_on_checked_pages"]))
+    def test_memory_retains_blocked_issue_across_runs(self):
+        before=agent.report("https://demo.example/",agent.fixture,"fictional demo")
+        def blocked(url,origin=None):
+            if url.endswith("/booking"):return {"url":url,"status":403,"body":"","checked":agent.now()}
+            return agent.repaired_fixture(url,origin)
+        for _ in range(2):
+            after=agent.report("https://demo.example/",blocked,"fictional demo")
+            self.assertEqual(after["delta"]["awaiting_recheck"],[["https://demo.example/booking","http"]])
+            self.assertEqual(after["memory"]["open"][0]["state"],"unverified")
+            self.assertEqual(after["memory"]["open"][0]["first_seen"],before["findings"][0]["checked"])
+            self.assertIn("await",after["next_step"])
+        fixed=agent.report("https://demo.example/",agent.repaired_fixture,"fictional demo")
+        self.assertIn(["https://demo.example/booking","http"],fixed["delta"]["no_longer_observed_on_checked_pages"])
+        self.assertEqual(fixed["memory"]["open"],[])
+    def test_old_path_rechecked_even_when_nav_link_removed(self):
+        agent.report("https://demo.example/",agent.fixture,"fictional demo")
+        def no_booking_nav(url,origin=None):
+            r=agent.repaired_fixture(url,origin)
+            if url=="https://demo.example/":r["body"]=r["body"].replace('<a href="/booking">Book a table</a>','')
+            return r
+        r=agent.report("https://demo.example/",no_booking_nav,"fictional demo")
+        self.assertIn("https://demo.example/booking",[p["url"] for p in r["pages"]])
+        self.assertIn(["https://demo.example/booking","http"],r["delta"]["no_longer_observed_on_checked_pages"])
+    def test_discovery_prefers_customer_paths(self):
+        p=agent.Page();p.feed('<a href="/about">About</a><a href="/menu">Menu</a><a href="/services">Services</a><a href="/contact">Contact</a><a href="/booking">Book</a>')
+        links=agent.discover(p,"https://demo.example/")
+        self.assertEqual(links[:2],["https://demo.example/booking","https://demo.example/contact"])
+        self.assertEqual(len(links),4)
+    def test_memory_seen_counter(self):
+        agent.report("https://demo.example/",agent.fixture,"fictional demo")
+        r=agent.report("https://demo.example/",agent.fixture,"fictional demo")
+        self.assertEqual({f["seen_count"] for f in r["memory"]["open"]},{2})
     def test_bad_repo(self):
         with self.assertRaises(ValueError):agent.github("a/../../private")
 if __name__=="__main__":unittest.main()

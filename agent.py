@@ -112,7 +112,48 @@ def discover(page,base):
                 link=urlunsplit((u.scheme,u.netloc,u.path,"",""))
                 if link!=base and link not in out:out.append(link)
         except (ValueError,TypeError):pass
-    return out[:4]
+    # Prefer paths where a broken link can prevent an actual customer action.
+    def importance(link):
+        path=urlsplit(link).path
+        if re.search(r"booking|reserve|varaa|ajanvaraus|tilaa|table",path,re.I):return 0
+        if re.search(r"contact|yhteys|yhteystiedot",path,re.I):return 1
+        return 2
+    return sorted(out,key=importance)[:4]
+
+def prior_review(url):
+    with db() as c:
+        row=c.execute("SELECT data FROM reports WHERE url=? ORDER BY created DESC,rowid DESC LIMIT 1",(url,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+def active_memory(previous):
+    if not previous:return []
+    if "memory" in previous:return previous["memory"]["open"]
+    return [dict(f,first_seen=f["checked"],last_seen=f["checked"],seen_count=1,state="observed") for f in previous["findings"]]
+
+def reconcile(previous, findings, pages):
+    """Retain unresolved observations through failed/omitted checks; never imply a fix without positive evidence."""
+    def key(f):return (f["url"],f["id"])
+    old={key(f):f for f in active_memory(previous)}
+    current={key(f):f for f in findings}
+    verified={p["url"] for p in pages if p["status"]==200}
+    active=[];resolved=[];unverified=[]
+    for k,f in current.items():
+        prev=old.get(k)
+        active.append(dict(f,first_seen=prev["first_seen"] if prev else f["checked"],
+            last_seen=f["checked"],seen_count=prev["seen_count"]+1 if prev else 1,state="observed"))
+    for k,f in old.items():
+        if k in current:continue
+        if f["url"] in verified:
+            resolved.append(f)
+        else:
+            unverified.append(k)
+            active.append(dict(f,state="unverified"))
+    delta={"previous":previous["id"] if previous else None,
+        "new":sorted([list(k) for k in current.keys()-old.keys()]),
+        "still_observed":len(old.keys()&current.keys()),
+        "no_longer_observed_on_checked_pages":sorted([list(key(f)) for f in resolved]),
+        "awaiting_recheck":sorted([list(k) for k in unverified])}
+    return delta,{"open":active,"resolved_this_review":resolved}
 
 def report(url,fetch=get,mode="live"):
     findings=[]; pages=[]; errors=[]
@@ -121,7 +162,15 @@ def report(url,fetch=get,mode="live"):
         raise ValueError(f"Homepage HTTP {first['status']}; not verified. No opportunity inferred.")
     p, fs=inspect(first);findings.extend(fs)
     pages.append({k:v for k,v in first.items() if k!="body"})
-    for link in (discover(p,first["url"]) if first["status"]==200 else []):
+    previous=prior_review(first["url"])
+    # Previous open evidence competes for the same existing four-page budget.
+    revisit=[]
+    for item in active_memory(previous):
+        link=item["url"]
+        if link!=first["url"] and parse(link).hostname==origin and link not in revisit:revisit.append(link)
+    discovered=discover(p,first["url"]) if first["status"]==200 else []
+    links=list(dict.fromkeys(revisit+discovered))[:4] if first["status"]==200 else []
+    for link in links:
         try:
             r=fetch(link,origin); _,fs=inspect(r);findings.extend(fs)
             if r["status"] not in (200,404,410):
@@ -133,14 +182,12 @@ def report(url,fetch=get,mode="live"):
     out={"id":uuid.uuid4().hex[:14],"created":now(),"url":first["url"],"mode":mode,"pages":pages,"findings":findings,"errors":errors,
          "next_step":findings[0]["action"] if findings else "No issue detected by this limited static review. Do not invent one.",
          "scope":"Static HTML only. Not a security, accessibility, SEO ranking or conversion audit. No contact messages sent."}
+    delta,memory=reconcile(previous,findings,pages)
+    if previous:out["delta"]=delta
+    out["memory"]=memory
+    if not findings and delta["awaiting_recheck"]:
+        out["next_step"]="No current issue verified; earlier observations await a successful recheck."
     with db() as c:
-        previous=c.execute("SELECT data FROM reports WHERE url=? ORDER BY created DESC,rowid DESC LIMIT 1",(out["url"],)).fetchone()
-        current_keys={(f["url"],f["id"]) for f in findings}
-        if previous:
-            before=json.loads(previous[0]); old_keys={(f["url"],f["id"]) for f in before["findings"]}
-            checked_urls={p["url"] for p in pages if p["status"]==200}
-            resolved=sorted([list(x) for x in old_keys-current_keys if x[0] in checked_urls])
-            out["delta"]={"previous":before["id"],"new":sorted([list(x) for x in current_keys-old_keys]),"still_observed":len(old_keys&current_keys),"no_longer_observed_on_checked_pages":resolved}
         c.execute("INSERT OR REPLACE INTO reports VALUES (?,?,?,?)",(out["id"],out["created"],out["url"],json.dumps(out)))
     return out
 
@@ -253,7 +300,8 @@ def review(url, use_ai=True):
         except (ValueError,RuntimeError,OSError,KeyError,subprocess.SubprocessError,http.client.HTTPException):
             r["ai_advice"]={"source":"deterministic fallback","decision":"AI unavailable; review the ranked evidence manually","selected":None}
     elif not r["findings"]:
-        r["ai_advice"]={"source":"no model call","decision":"No observed issue; abstained","selected":None}
+        decision="No observed issue; abstained" if not r.get("delta",{}).get("awaiting_recheck") else "Prior observations await recheck; abstained"
+        r["ai_advice"]={"source":"no model call","decision":decision,"selected":None}
     with db() as c:c.execute("UPDATE reports SET data=? WHERE id=?",(json.dumps(r),r["id"]))
     return r
 

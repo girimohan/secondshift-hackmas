@@ -12,7 +12,7 @@ Built December 28, 2026. A real, private Fly Sprites 2 instance ran the regressi
 1. Inspect: bounded static HTTP(S) fetches; public IPs only; no cross-host redirects, browser scripts, credentials or form submissions.
 2. Prioritize: evidence is reduced to structured observations. A model selects a validated observation index or abstains.
 3. Act: the developer reviews the recommended next step; no third-party changes are executed.
-4. Recheck: SQLite persists observations across process restarts and Sprite sleep; only successfully rechecked pages count toward resolved observations.
+4. Recheck: SQLite persists observations across process restarts and Sprite sleep; only successfully rechecked pages count toward resolved observations. Open findings remain in memory across incomplete or blocked runs. The next review prioritizes prior open URLs within the same five-page budget, records first/last observation and confirmation count, and distinguishes pending verification from resolved findings.
 
 ## Run locally
 Python 3.11+, no package dependencies.
@@ -50,3 +50,7 @@ The agent stores its evidence locally and resumes after sleeping. The connector 
 ## Judge mode (optional)
 
 The repository includes a separate restricted live demo: `python3 server.py --judge`. It accepts only the two explicitly allowed public demo websites, uses a separate database, allows one review per minute across all visitors and at most 20 lifetime attempts, and will not expose owner history or arbitrary URL input. Keep Fly URL authentication private until the owner explicitly approves public judge access and a hosting spend limit. The public captured replay remains available independently. The approved [live judging interface](https://secondshift-hackmas-caqhw.sprites.app/) is deployed with a $0.25 monthly Fly spend cap. The separate owner service uses Fly organization-admin authentication and supports arbitrary public HTTP(S) URL entry; it does not share the judge database. An unauthenticated owner API request redirects to sign-in. An actual owner browser review succeeded.
+
+## January 1 hardening candidate
+
+The competition improvement adds retained open findings across failed rechecks, first/last observation and seen count, revisit prioritization and a clearer actual repair walkthrough. The 15-test local regression suite passes. The previously captured live Sprite results remain unchanged; this candidate is not represented as a new verified Sprite run.
